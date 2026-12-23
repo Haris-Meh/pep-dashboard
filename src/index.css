@@ -17,3 +17,13 @@
   65% { transform: scale(1.08); }
   100% { transform: scale(1); }
 }
+
+@keyframes menu-pop {
+  0% { opacity: 0; transform: translateY(12px) rotate(2deg) scale(.96); }
+  100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-5px) rotate(6deg); }
+}

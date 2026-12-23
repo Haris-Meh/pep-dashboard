@@ -201,7 +201,7 @@ function SectionHeading({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2">
-        <Mascot pose={pose} className="h-20 w-20 -rotate-6" />
+        <Mascot pose={pose} className="h-14 w-14 -rotate-6 md:h-20 md:w-20" />
         <div className="min-w-0">
           <h2 className="font-display text-2xl tracking-wide text-[#3d2279] md:text-3xl">
             {title}
@@ -230,6 +230,7 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [video, setVideo] = useState(false);
   const [view, setView] = useState("Overview");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const exercise = exercises[active];
   const totalSets = exercises.reduce((n, item) => n + item.sets, 0);
@@ -247,12 +248,29 @@ export default function App() {
     const timer = window.setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
   }, [running]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const query = window.matchMedia("(min-width: 1024px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    query.addEventListener("change", onChange);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      query.removeEventListener("change", onChange);
+    };
+  }, [menuOpen]);
   const time = `${Math.floor(seconds / 60)
     .toString()
     .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
   function navigate(next: string) {
     setView(next);
     setVideo(false);
+    setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function selectExercise(index: number) {
@@ -268,7 +286,7 @@ export default function App() {
   }
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#fff9e9] bg-[radial-gradient(#e8dabc_1px,transparent_1px)] [background-size:22px_22px] font-sans text-[#30204b] lg:flex">
-      <aside className="relative isolate flex shrink-0 items-center justify-between border-b-2 border-dashed border-[#d8bfe6] bg-gradient-to-b from-[#f0dffc] via-[#f8edfa] to-[#fff4db] px-4 py-4 lg:fixed lg:inset-y-0 lg:w-[232px] lg:flex-col lg:items-stretch lg:overflow-y-auto lg:border-r-2 lg:border-b-0 lg:px-5 lg:py-7">
+      <aside className="relative isolate flex shrink-0 items-center justify-between border-b-2 border-dashed border-[#d8bfe6] bg-gradient-to-b from-[#f0dffc] via-[#f8edfa] to-[#fff4db] px-4 py-3 lg:fixed lg:inset-y-0 lg:w-[232px] lg:flex-col lg:items-stretch lg:overflow-y-auto lg:border-r-2 lg:border-b-0 lg:px-5 lg:py-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
@@ -283,10 +301,10 @@ export default function App() {
             event.preventDefault();
             navigate("Overview");
           }}
-          className="relative inline-flex min-h-16 shrink-0 items-center self-start pr-2"
+          className="relative inline-flex min-h-12 shrink-0 items-center self-start pr-2 lg:min-h-16"
           aria-label="PEP! home"
         >
-          <span className="font-display flex -rotate-6 text-[66px] leading-none tracking-[-3px] [text-shadow:0_4px_0_#a94427,3px_6px_0_#29114e]">
+          <span className="font-display flex -rotate-6 text-[44px] leading-none tracking-[-2px] [text-shadow:0_4px_0_#a94427,3px_6px_0_#29114e] lg:text-[66px] lg:tracking-[-3px]">
             <span className="rotate-[-6deg] text-[#ffcc3d]">P</span>
             <span className="translate-y-1 rotate-[5deg] text-[#fff5cf]">E</span>
             <span className="rotate-[-5deg] text-[#ffcc3d]">P</span>
@@ -299,11 +317,11 @@ export default function App() {
             ✦
           </span>
         </a>
-        <div className="lg:mt-1 lg:flex-1">
+        <div className="flex items-center justify-end lg:mt-1 lg:block lg:flex-1">
           <p className="mb-6 hidden text-xs font-extrabold tracking-[.1em] text-[#684780] lg:block">
             SMALL REPS. BIG ADVENTURES.
           </p>
-          <nav className="flex gap-1 lg:flex-col lg:gap-2" aria-label="Main navigation">
+          <nav className="hidden gap-1 lg:flex lg:flex-col lg:gap-2" aria-label="Main navigation">
             {(["Overview", "Workouts", "Schedule", "Progress"] as const).map((item, i) => (
               <button
                 key={item}
@@ -316,7 +334,7 @@ export default function App() {
                   pose={[3, 1, 0, 2][i]}
                   className="h-11 w-11 transition-transform group-hover:-rotate-12 group-hover:scale-110"
                 />
-                <span className="hidden md:inline">{item}</span>
+                <span>{item}</span>
                 {item === "Workouts" && (
                   <span className="ml-auto mr-2 hidden rounded-lg bg-[#7651a0] px-1.5 py-0.5 text-xs text-white lg:block">
                     5
@@ -325,7 +343,159 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            className={`${buttonStyle} flex min-h-12 -rotate-1 items-center gap-2 rounded-2xl border-2 border-[#dfb23b] bg-[#ffda66] px-3 py-2 text-[#442374] shadow-[0_4px_0_#dfbc6e] lg:hidden ${menuOpen ? "rotate-1 bg-[#fff0ad]" : ""}`}
+          >
+            <Mascot
+              pose={3}
+              className={`h-9 w-9 transition-transform duration-300 ${menuOpen ? "rotate-12 scale-110" : "-rotate-6"}`}
+            />
+            <span className="font-display text-lg leading-none">{menuOpen ? "Close" : "Menu"}</span>
+            <span aria-hidden="true" className="relative flex h-5 w-6 flex-col justify-between">
+              <span
+                className={`h-[3px] w-full rounded-full bg-[#442374] transition-all duration-300 ${menuOpen ? "translate-y-[8.5px] rotate-45" : ""}`}
+              />
+              <span
+                className={`h-[3px] w-full rounded-full bg-[#442374] transition-all duration-300 ${menuOpen ? "scale-x-0 opacity-0" : ""}`}
+              />
+              <span
+                className={`h-[3px] w-full rounded-full bg-[#442374] transition-all duration-300 ${menuOpen ? "-translate-y-[8.5px] -rotate-45" : ""}`}
+              />
+            </span>
+          </button>
         </div>
+        {menuOpen && (
+          <>
+            <button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={() => setMenuOpen(false)}
+              className="fixed inset-0 z-30 cursor-default bg-[#44217c]/25 backdrop-blur-[2px] lg:hidden"
+            />
+            <div
+              id="mobile-menu"
+              className="absolute left-3 right-3 top-[calc(100%-4px)] z-40 lg:hidden"
+            >
+              <div className="rotate-[-1deg] rounded-[28px] border-[3px] border-[#8c51d3] bg-gradient-to-b from-[#f6e9ff] via-[#fdf3ff] to-[#fff4db] p-3 shadow-[0_8px_0_#6837a7] motion-safe:animate-[menu-pop_.35s_cubic-bezier(.34,1.56,.64,1)_both]">
+                <div aria-hidden="true" className="flex items-center justify-between px-3 pt-1">
+                  {["#ff8e68", "#ffcc3d", "#8bd7ff", "#c2ec72", "#ff8e68", "#ffcc3d", "#8bd7ff"].map(
+                    (color, i) => (
+                      <span
+                        key={i}
+                        style={{ backgroundColor: color }}
+                        className="h-2.5 w-2.5 rounded-full"
+                      />
+                    ),
+                  )}
+                </div>
+                <div className="flex items-center gap-2 px-2 pb-2 pt-3">
+                  <Mascot pose={3} className="h-12 w-12 -rotate-6" />
+                  <div>
+                    <p className="font-display text-xl leading-none text-[#4f267d]">
+                      Where to, superstar?
+                    </p>
+                    <p className="mt-1 text-xs font-bold text-[#7a5a94]">
+                      Pick a path — Kip’s got you.
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="ml-auto text-xl text-[#ac4d22]">
+                    ✦
+                  </span>
+                </div>
+                <nav className="flex flex-col gap-2" aria-label="Mobile navigation">
+                  {(
+                    [
+                      { item: "Overview", pose: 3, detail: "Your feel-good home base" },
+                      { item: "Workouts", pose: 1, detail: "5 exercises · 15 sets of fun" },
+                      { item: "Schedule", pose: 0, detail: "Plan your next adventure" },
+                      { item: "Progress", pose: 2, detail: "Watch yourself grow" },
+                    ] as const
+                  ).map(({ item, pose, detail }, i) => (
+                    <button
+                      key={item}
+                      onClick={() => navigate(item)}
+                      aria-current={view === item ? "page" : undefined}
+                      style={{ animationDelay: `${i * 60}ms` }}
+                      className={`${buttonStyle} group flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left motion-safe:animate-[menu-pop_.35s_cubic-bezier(.34,1.56,.64,1)_both] ${view === item ? "-rotate-1 border-[#dfb23b] bg-[#ffda66] shadow-[0_4px_0_#dfbc6e]" : "border-transparent bg-white/70 hover:border-[#d6b6e8] hover:bg-white"}`}
+                    >
+                      <Mascot
+                        pose={pose}
+                        className="h-11 w-11 transition-transform group-hover:-rotate-12 group-hover:scale-110"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="font-display block text-lg leading-none text-[#442374]">
+                          {item}
+                        </span>
+                        <span className="mt-1 block text-xs font-bold text-[#7a5a94]">
+                          {detail}
+                        </span>
+                      </span>
+                      {item === "Workouts" && (
+                        <span className="rounded-lg bg-[#7651a0] px-1.5 py-0.5 text-xs font-extrabold text-white">
+                          5
+                        </span>
+                      )}
+                      {view === item ? (
+                        <span className="rotate-3 rounded-full bg-[#fff3be] px-2.5 py-1 text-[11px] font-extrabold text-[#6b4523]">
+                          You are here
+                        </span>
+                      ) : (
+                        <Icon name="chevron" className="h-4 w-4 text-[#9660d0]" />
+                      )}
+                    </button>
+                  ))}
+                </nav>
+                <div
+                  aria-hidden="true"
+                  className="my-3 flex items-center gap-2 text-[#c6a3df]"
+                >
+                  <span className="h-0 flex-1 border-t-2 border-dashed border-[#d8bfe6]" />✦
+                  <span className="h-0 flex-1 border-t-2 border-dashed border-[#d8bfe6]" />
+                </div>
+                <button
+                  onClick={() => navigate("Settings")}
+                  aria-current={view === "Settings" ? "page" : undefined}
+                  style={{ animationDelay: "240ms" }}
+                  className={`${buttonStyle} flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left motion-safe:animate-[menu-pop_.35s_cubic-bezier(.34,1.56,.64,1)_both] ${view === "Settings" ? "bg-[#e8d5f5]" : "hover:bg-white/70"}`}
+                >
+                  <span className="flex h-10 w-10 -rotate-12 items-center justify-center rounded-xl bg-[#9660d0] text-white shadow-[2px_3px_0_#d6b7e8]">
+                    <Icon name="settings" />
+                  </span>
+                  <span className="flex-1">
+                    <span className="font-display block text-lg leading-none text-[#442374]">
+                      Settings
+                    </span>
+                    <span className="mt-1 block text-xs font-bold text-[#7a5a94]">
+                      Make PEP yours
+                    </span>
+                  </span>
+                  <Icon name="chevron" className="h-4 w-4 text-[#9660d0]" />
+                </button>
+                <div
+                  style={{ animationDelay: "300ms" }}
+                  className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-[#e8c66d] bg-[#ffe49a] p-3 shadow-[0_4px_0_#e9ce8f] motion-safe:animate-[menu-pop_.35s_cubic-bezier(.34,1.56,.64,1)_both]"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#ffcda0] bg-[#ffb47e] text-sm font-extrabold text-[#49225d]">
+                    JL
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-[#503270]">Jamie Lee</p>
+                    <p className="text-xs font-bold text-[#67401d]">
+                      “One more rep? I believe in you!”
+                    </p>
+                  </div>
+                  <Mascot pose={2} className="ml-auto h-12 w-12 shrink-0 rotate-6" />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
         <div className="hidden lg:block">
           <div className="mb-5 mt-6 rotate-[-2deg] rounded-[24px] border-2 border-[#e8c66d] bg-[#ffe49a] p-3 text-center shadow-[0_5px_0_#e9ce8f]">
             <Mascot
@@ -362,8 +532,8 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 py-7 md:px-9 lg:ml-[232px] lg:px-10 lg:py-9 xl:px-12">
-        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <main className="min-w-0 flex-1 px-4 py-5 md:px-9 lg:ml-[232px] lg:px-10 lg:py-9 xl:px-12">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-4 md:mb-7">
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-extrabold tracking-[.14em] text-[#8150a3]">
               <span className="text-lg text-[#ac4d22]">✦</span>WELCOME TO YOUR FEEL-GOOD ERA
@@ -416,12 +586,12 @@ export default function App() {
         ) : (
           <>
             {view === "Overview" && (
-              <section className="mb-7 grid min-w-0 items-center overflow-hidden rounded-[32px] border-[3px] border-[#8c51d3] bg-gradient-to-r from-[#cfa9f3] to-[#c1ace1] shadow-[0_7px_0_#6837a7] md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
-                <div className="min-w-0 px-6 pt-8 pb-4 md:py-10 md:pl-8 md:pr-2">
+              <section className="mb-5 grid min-w-0 items-center overflow-hidden rounded-[32px] border-[3px] border-[#8c51d3] bg-gradient-to-r from-[#cfa9f3] to-[#c1ace1] shadow-[0_7px_0_#6837a7] md:mb-7 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+                <div className="flex min-w-0 flex-col items-center px-5 pb-1 pt-6 text-center md:block md:py-10 md:pl-8 md:pr-2 md:text-left">
                   <span className="inline-flex rotate-[-3deg] items-center gap-1.5 rounded-lg border border-[#f5e59e] bg-[#fff0ad] px-3 py-1.5 text-xs font-bold tracking-wider text-[#655022]">
                     <Icon name="bolt" className="h-3.5 w-3.5" /> MAIN CHARACTER ENERGY
                   </span>
-                  <h2 className="font-display mt-5 text-[48px] leading-[.98] text-[#452079] [text-shadow:0_2px_0_#e8c9ff] md:text-[56px]">
+                  <h2 className="font-display mt-4 text-[48px] leading-[.98] text-[#452079] [text-shadow:0_2px_0_#e8c9ff] md:text-[56px]">
                     Big heart.
                     <br />
                     Little steps.
@@ -430,7 +600,7 @@ export default function App() {
                       Mighty you!
                     </span>
                   </h2>
-                  <p className="mt-4 max-w-60 text-sm leading-relaxed text-[#503b66]">
+                  <p className="mx-auto mt-3 max-w-60 text-sm leading-relaxed text-[#503b66] md:mx-0">
                     Your feel-good adventure starts with one rep. Kip’s cheering for you!
                   </p>
                   <button
@@ -439,22 +609,44 @@ export default function App() {
                       navigate("Workouts");
                       setNotice("Adventure started. Pick an exercise and let’s go!");
                     }}
-                    className={`${buttonStyle} font-display mt-5 flex min-h-12 items-center gap-3 rounded-2xl border-2 border-[#ffe896] bg-[#ffcb38] px-5 text-xl text-[#4c257a] shadow-[0_5px_0_#b87826] hover:-translate-y-0.5 hover:bg-[#ffdf65]`}
+                    className={`${buttonStyle} font-display mt-4 flex min-h-12 w-fit items-center justify-center gap-3 rounded-2xl border-2 border-[#ffe896] bg-[#ffcb38] px-5 text-xl text-[#4c257a] shadow-[0_5px_0_#b87826] hover:-translate-y-0.5 hover:bg-[#ffdf65]`}
                   >
                     {running ? "Keep the PEP going!" : "Let’s do this!"}
                     <Icon name="arrow" className="h-5 w-5" />
                   </button>
                 </div>
-                <figure className="flex min-w-0 flex-col items-center justify-center gap-3 px-3 pt-2 pb-7 md:py-7 md:pr-5">
-                  <FitnessArt className="block h-auto w-full min-w-0 md:w-[115%] md:max-w-none md:-ml-[8%]" />
-                  <figcaption className="rotate-3 rounded-xl border-2 border-white bg-[#fff0b6] px-4 py-2 text-center text-sm font-bold text-[#6d4a27] shadow-lg">
+                <figure className="flex min-w-0 flex-col items-center justify-center px-3 pb-5 pt-1 md:py-7 md:pr-5">
+                  {/* The artwork's subjects sit in the right ~60% of its canvas, so on mobile the image is scaled up and shifted left to crop the empty transparent area and center the pair. */}
+                  <div className="relative mx-auto w-full max-w-[380px] overflow-hidden md:max-w-none md:overflow-visible">
+                    <FitnessArt className="block h-auto w-[155%] max-w-none -ml-[57%] md:w-[115%] md:-ml-[8%]" />
+                    <span className="absolute left-2 top-3 z-10 -rotate-6 rounded-full border-2 border-white bg-[#ffdf77] px-3 py-1 text-[11px] font-extrabold text-[#6d4a27] shadow-[0_3px_0_rgba(68,33,124,.25)] md:hidden">
+                      ✦ 15 sets of fun
+                    </span>
+                    <span className="absolute bottom-3 right-2 z-10 rotate-6 rounded-full border-2 border-white bg-[#8bd7ff] px-3 py-1 text-[11px] font-extrabold text-[#2b4a63] shadow-[0_3px_0_rgba(68,33,124,.25)] md:hidden">
+                      Kip’s cheering for you!
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-8 top-10 z-10 text-2xl text-[#fff3b0] motion-safe:animate-[floaty_3s_ease-in-out_infinite] md:hidden"
+                    >
+                      ✦
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{ animationDelay: "0.8s" }}
+                      className="absolute bottom-16 left-3 z-10 text-lg text-[#fff3b0] motion-safe:animate-[floaty_3.6s_ease-in-out_infinite] md:hidden"
+                    >
+                      ✦
+                    </span>
+                  </div>
+                  <figcaption className="relative z-10 -mt-6 rotate-3 rounded-xl border-2 border-white bg-[#fff0b6] px-4 py-2 text-center text-sm font-bold text-[#6d4a27] shadow-lg">
                     You + effort = magic.
                   </figcaption>
                 </figure>
               </section>
             )}
             {(view === "Overview" || view === "Progress") && (
-              <section className="mb-8 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+              <section className="mb-6 grid grid-cols-2 gap-3 md:mb-8 md:gap-4 xl:grid-cols-4">
                 {[
                   {
                     label: "Session time",
@@ -490,16 +682,16 @@ export default function App() {
                 ].map((item, i) => (
                   <div
                     key={item.label}
-                    className={`relative rounded-[24px] border-2 p-4 ${["border-[#579cce] bg-[#8bd7ff] shadow-[0_5px_0_#4d9dcd]", "border-[#e08a43] bg-[#ffb574] shadow-[0_5px_0_#dc813b]", "border-[#88b83f] bg-[#c2ec72] shadow-[0_5px_0_#87ac43]", "border-[#ddba39] bg-[#ffe16a] shadow-[0_5px_0_#caa133]"][i]}`}
+                    className={`relative rounded-[24px] border-2 p-3 md:p-4 ${["border-[#579cce] bg-[#8bd7ff] shadow-[0_5px_0_#4d9dcd]", "border-[#e08a43] bg-[#ffb574] shadow-[0_5px_0_#dc813b]", "border-[#88b83f] bg-[#c2ec72] shadow-[0_5px_0_#87ac43]", "border-[#ddba39] bg-[#ffe16a] shadow-[0_5px_0_#caa133]"][i]}`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <div className="min-w-0 text-sm font-extrabold text-[#46324c]">
                         {item.label}
                       </div>
-                      <Mascot pose={[3, 1, 2, 0][i]} className="h-14 w-14 rotate-6" />
+                      <Mascot pose={[3, 1, 2, 0][i]} className="h-11 w-11 rotate-6 md:h-14 md:w-14" />
                     </div>
                     <div className="relative mt-2 flex items-baseline gap-2">
-                      <span className="font-display text-4xl text-[#432175]">{item.value}</span>
+                      <span className="font-display text-3xl text-[#432175] md:text-4xl">{item.value}</span>
                       <span className="text-sm font-bold text-[#46324c]">{item.suffix}</span>
                     </div>
                     <p className="relative mt-2 text-xs font-bold text-[#46324c]">{item.detail}</p>
